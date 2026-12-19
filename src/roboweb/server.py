@@ -74,9 +74,18 @@ async def handle_client(reader, writer, app):
         if isinstance(response, StreamingResponse):
             await send_stream(response, reader, writer)
         else:
-            await asyncio.wait_for(
-                response.send(writer), timeout=5
-            )
+            try:
+                payload = response.to_bytes()
+            except Exception:
+                logger.exception("Response serialization failed")
+                payload = JSONResponse(
+                    {"error": "Internal Server Error"},
+                    status=500,
+                    headers={"Connection": "close"},
+                ).to_bytes()
+
+            writer.write(payload)
+            await asyncio.wait_for(writer.drain(), timeout=5)
 
     except (ConnectionError, TimeoutError):
         pass
