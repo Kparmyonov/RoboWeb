@@ -31,7 +31,7 @@ def publish_episode(queue, result: EpisodeResult) -> None:
             count()
 
 
-
+def consume_episodes(queue, store, stop_event, poll_s=0.1):
     reported = 0
 
     def write(result):

@@ -5,7 +5,7 @@ import json
 import time
 
 MAX_AGE_S = 2.0
-INTERVAL_S = 0.
+INTERVAL_S = 0.1
 KEEPALIVE_S = 5.0
 
 
