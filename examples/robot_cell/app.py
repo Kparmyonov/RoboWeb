@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 
-def build_app(robot, store, cameras):
-    # TODO(3): Связать компоненты участников, middleware и статику.
+def build_app(robot, store, cameras, episode_queue):
+    # TODO(3): Подключить маршруты, middleware, статику и оба хука из docs/interfaces.md.
     raise NotImplementedError
 
 def main():

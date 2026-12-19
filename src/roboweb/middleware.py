@@ -3,7 +3,7 @@ from __future__ import annotations
 
 
 async def errors(request, call_next):
-    # TODO(1): Ошибки в JSON, скрыть внутренний traceback.
+    # TODO(1): HTTPError в JSON, неизвестные ошибки в 500, скрыть внутренний traceback.
     raise NotImplementedError
 
 async def access_log(request, call_next):

@@ -11,7 +11,7 @@ class ModelMeta(type):
 class Model(metaclass=ModelMeta):
 
     def create_table(cls, db):
-        # TODO(2): Добавить @classmethod здесь и для create/get/all. Таблица из полей.
+        # TODO(2): Добавить @classmethod здесь и для create/get/all. Привязать db к подклассу и создать таблицу.
         raise NotImplementedError
 
     def create(cls, **values):
@@ -31,6 +31,6 @@ class Model(metaclass=ModelMeta):
         raise NotImplementedError
 
     def delete(self):
-        # TODO(2): DELETE, не удалять используемые позы.
+        # TODO(2): DELETE по ключу. Ограничения предметной области проверяет Store.
         raise NotImplementedError
 

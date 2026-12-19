@@ -14,7 +14,7 @@
 2. feature/orm-dashboard — src/roboweb/orm, examples/robot_cell/models.py и storage_api.py. Фронтенд готов, поэтому проверить интеграцию API хранения и ошибки.
 3. feature/robot-integration — остальные Python-файлы examples/robot_cell. Сначала mock_robot.py и app.py, затем SSE, камеры, команды и события. Только после проверки на MockRobot связать адаптер с so101_cell.
 
-Согласуйте docs/api.md перед разделением веток. Найти задачи можно через git grep 'TODO(' после добавления файлов в Git. Каждый пишет свои тесты в tests. Заглушки пропущены pytest до снятия маркеров. Методы с cls требуют декораторов по TODO.
+Перед началом сверяйте [HTTP API](docs/api.md) и [интерфейсы и задания участников](docs/interfaces.md). Найти задачи можно через git grep 'TODO(' после добавления файлов в Git. Каждый пишет свои тесты в tests. Заглушки пропущены pytest до снятия маркеров. Методы с cls требуют декораторов по TODO.
 
 ## Разработка на Linux
 
