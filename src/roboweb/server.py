@@ -11,14 +11,12 @@ logger = logging.getLogger(__name__)
 
 
 async def serve(app, host="127.0.0.1", port=8080):
-    if host != "127.0.0.1" or port != 8080:
-        raise ValueError(
-            "RoboWeb must run on 127.0.0.1:8080"
-        )
+    if (host, port) != ("127.0.0.1", 8080):
+        raise ValueError("Only 127.0.0.1:8080 is supported")
 
     clients = set()
 
-    async def client_connected(reader, writer):
+    async def connected(reader, writer):
         task = asyncio.current_task()
         clients.add(task)
 
@@ -32,7 +30,7 @@ async def serve(app, host="127.0.0.1", port=8080):
             await callback()
 
         server = await asyncio.start_server(
-            client_connected, host, port
+            connected, host, port
         )
 
         async with server:
@@ -40,42 +38,24 @@ async def serve(app, host="127.0.0.1", port=8080):
             await server.serve_forever()
 
     finally:
-        print("\nStopping RoboWeb...")
+        tasks = list(clients)
 
-        pending = list(clients)
-
-        for task in pending:
+        for task in tasks:
             task.cancel()
 
-        if pending:
-            done, unfinished = await asyncio.wait(
-                pending,
-                timeout=5.0,
-            )
-
-            await asyncio.gather(
-                *done, return_exceptions=True
-            )
-
-            if unfinished:
-                print(
-                    f"Shutdown timeout: "
-                    f"{len(unfinished)} unfinished tasks"
-                )
-
         try:
+            if tasks:
+                await asyncio.wait(tasks, timeout=5)
+
             for callback in reversed(app.shutdown_callbacks):
                 try:
-                    await asyncio.wait_for(callback(), timeout=5.0)
+                    await asyncio.wait_for(callback(), timeout=5)
                 except Exception:
-                    logger.exception("Shutdown callback failed")
+                    logger.exception("Shutdown failed")
         finally:
             app.executor.shutdown(
-                wait=False,
-                cancel_futures=True,
+                wait=False, cancel_futures=True
             )
-
-        print("RoboWeb stopped")
 
 
 async def handle_client(reader, writer, app):
@@ -86,27 +66,34 @@ async def handle_client(reader, writer, app):
             response = await app.dispatch(request)
         except HTTPError as exc:
             response = JSONResponse(
-                {"error": exc.message},
-                status=exc.status,
+                {"error": exc.message}, status=exc.status
             )
 
         response.headers["Connection"] = "close"
+
         if isinstance(response, StreamingResponse):
             await send_stream(response, reader, writer)
         else:
-            await response.send(writer)
+            await asyncio.wait_for(
+                response.send(writer), timeout=5
+            )
 
-    except (ConnectionError, asyncio.IncompleteReadError, TimeoutError):
+    except (ConnectionError, TimeoutError):
         pass
+    except Exception:
+        logger.exception("Client error")
     finally:
         writer.close()
+
         try:
-            await writer.wait_closed()
-        except ConnectionError:
-            pass
+            await asyncio.wait_for(
+                writer.wait_closed(), timeout=2
+            )
+        except (ConnectionError, TimeoutError):
+            writer.transport.abort()
 
 
-def static_route(path, root) -> Response:
+def static_route(path, root):
     files = {
         "/": ("index.html", "text/html"),
         "/style.css": ("style.css", "text/css"),
@@ -129,19 +116,22 @@ def static_route(path, root) -> Response:
 
 
 def validate_request(request):
-    if request.headers.get("host") != "127.0.0.1:8080":
+    headers = request.headers
+
+    if headers.get("host") != "127.0.0.1:8080":
         raise HTTPError(403, "Invalid Host")
 
     if request.method in ("POST", "DELETE"):
-        if request.headers.get("origin") != "http://127.0.0.1:8080":
+        if headers.get("origin") != "http://127.0.0.1:8080":
             raise HTTPError(403, "Invalid Origin")
 
-        if request.headers.get("x-roboweb") != "1":
+        if headers.get("x-roboweb") != "1":
             raise HTTPError(403, "Missing X-RoboWeb")
 
     if request.method == "POST":
-        mime = request.headers.get("content-type", "")
-        if mime.split(";")[0].strip().lower() != "application/json":
+        mime = headers.get("content-type", "").split(";")[0]
+
+        if mime.strip().lower() != "application/json":
             raise HTTPError(400, "Expected application/json")
 
     if request.method == "DELETE" and request.body:
@@ -165,7 +155,5 @@ async def send_stream(response, reader, writer):
         disconnect.cancel()
 
         await asyncio.gather(
-            sending,
-            disconnect,
-            return_exceptions=True,
+            sending, disconnect, return_exceptions=True
         )
