@@ -1,14 +1,67 @@
-"""RoboWeb · участник 1. Учебный шаблон."""
-from __future__ import annotations
+import re
+
+from roboweb.errors import HTTPError
 
 
 class Router:
+    def __init__(self):
+        self.routes = []
+
 
     def add(self, method, pattern, handler):
-        # TODO(1): Скомпилировать параметры {id:int}, отклонить дубликаты.
-        raise NotImplementedError
+        method = method.upper()
+
+        for route in self.routes:
+            if route["method"] == method and route["pattern"] == pattern:
+                raise ValueError(f"Duplicate route: {method} {pattern}")
+
+        regex = ""
+        converters = {}
+        last = 0
+
+        for match in re.finditer(r"\{(\w+):int\}", pattern):
+            name = match.group(1)
+
+            regex += re.escape(pattern[last:match.start()])
+            regex += f"(?P<{name}>[0-9]+)"
+
+            converters[name] = int
+            last = match.end()
+
+        regex += re.escape(pattern[last:])
+
+        self.routes.append({
+            "method": method,
+            "pattern": pattern,
+            "regex": re.compile(regex),
+            "converters": converters,
+            "handler": handler,
+        })
+
 
     def resolve(self, method, path):
-        # TODO(1): Вернуть handler и kwargs. Различать 404 и 405.
-        raise NotImplementedError
+        method = method.upper()
+        path_found = False
 
+        for route in self.routes:
+            match = route["regex"].fullmatch(path)
+
+            if match is None:
+                continue
+
+            path_found = True
+
+            if route["method"] != method:
+                continue
+
+            kwargs = {
+                name: route["converters"][name](value)
+                for name, value in match.groupdict().items()
+            }
+
+            return route["handler"], kwargs
+
+        if path_found:
+            raise HTTPError(405, "Method Not Allowed")
+
+        raise HTTPError(404, "Not Found")
