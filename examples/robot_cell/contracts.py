@@ -1,5 +1,3 @@
-"""Внутренние типы приложения. Не импортировать из ядра roboweb."""
-
 from __future__ import annotations
 
 from typing import Literal, Protocol, TypedDict
@@ -11,8 +9,8 @@ Plan = tuple[PoseValues, ...]
 
 
 class Snapshot(TypedDict):
-    sampled_at: float  # time.monotonic() при получении измерения
-    state: dict        # публичный JSON из docs/api.md
+    sampled_at: float
+    state: dict
 
 
 class EpisodeResult(TypedDict):

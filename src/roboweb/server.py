@@ -25,6 +25,8 @@ async def serve(app, host="127.0.0.1", port=8080):
         finally:
             clients.discard(task)
 
+    server = None
+
     try:
         for callback in app.startup_callbacks:
             await callback()
@@ -33,11 +35,13 @@ async def serve(app, host="127.0.0.1", port=8080):
             connected, host, port
         )
 
-        async with server:
-            print(f"RoboWeb: http://{host}:{port}")
-            await server.serve_forever()
+        print(f"RoboWeb: http://{host}:{port}")
+        await asyncio.Event().wait()
 
     finally:
+        if server is not None:
+            server.close()
+
         tasks = list(clients)
 
         for task in tasks:
@@ -47,9 +51,17 @@ async def serve(app, host="127.0.0.1", port=8080):
             if tasks:
                 await asyncio.wait(tasks, timeout=5)
 
+            if server is not None:
+                try:
+                    await asyncio.wait_for(
+                        server.wait_closed(), timeout=5
+                    )
+                except TimeoutError:
+                    logger.warning("Server shutdown timeout")
+
             for callback in reversed(app.shutdown_callbacks):
                 try:
-                    await asyncio.wait_for(callback(), timeout=5)
+                    await asyncio.wait_for(callback(), timeout=15)
                 except Exception:
                     logger.exception("Shutdown failed")
         finally:
