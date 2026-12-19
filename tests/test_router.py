@@ -1,11 +1,50 @@
-"""RoboWeb · участник 1. Учебный шаблон."""
-from __future__ import annotations
+import unittest
+
+from roboweb.errors import HTTPError
+from roboweb.router import Router
 
 
-import pytest
+def handler(request, **kwargs):
+    pass
 
-@pytest.mark.skip(reason="TODO: снять после реализации теста")
-def test_router():
-    # TODO(1): Параметр int, 404, 405.
-    raise NotImplementedError
 
+class TestRouter(unittest.TestCase):
+
+    def setUp(self):
+        self.router = Router()
+        self.router.add("GET", "/robots", handler)
+        self.router.add("GET", "/robots/{id:int}", handler)
+
+
+    def test_static_route(self):
+        self.assertEqual(
+            self.router.resolve("GET", "/robots"),
+            (handler, {}),
+        )
+
+
+    def test_dynamic_route(self):
+        self.assertEqual(
+            self.router.resolve("GET", "/robots/42"),
+            (handler, {"id": 42}),
+        )
+
+
+    def test_route_errors(self):
+        cases = [
+            ("GET", "/unknown", 404),
+            ("GET", "/robots/abc", 404),
+            ("POST", "/robots/42", 405),
+        ]
+
+        for method, path, status in cases:
+            with self.subTest(method=method, path=path):
+                with self.assertRaises(HTTPError) as ctx:
+                    self.router.resolve(method, path)
+
+                self.assertEqual(ctx.exception.status, status)
+
+
+    def test_duplicate_route(self):
+        with self.assertRaises(ValueError):
+            self.router.add("GET", "/robots", handler)

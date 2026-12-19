@@ -1,46 +1,97 @@
-"""RoboWeb · участник 1. Учебный шаблон."""
-from __future__ import annotations
+import asyncio
+import inspect
+import logging
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+
+from roboweb.errors import HTTPError
+from roboweb.response import JSONResponse
+from roboweb.router import Router
+
+logger = logging.getLogger(__name__)
 
 
 class App:
-
     def __init__(self, workers=4):
-        # TODO(1): Создать Router, middleware, ThreadPoolExecutor.
-        raise NotImplementedError
+        self.router = Router()
+        self.middlewares = []
+        self.executor = ThreadPoolExecutor(max_workers=workers)
+        self.startup_callbacks = []
+        self.shutdown_callbacks = []
+
 
     def route(self, method, path):
-        # TODO(1): Вернуть декоратор, сохранить исходный handler.
-        raise NotImplementedError
+        def decorator(handler):
+            self.router.add(method, path, handler)
+            return handler
+
+        return decorator
 
     def get(self, path):
-        # TODO(1): GET через route.
-        raise NotImplementedError
+        return self.route("GET", path)
 
     def post(self, path):
-        # TODO(1): POST через route.
-        raise NotImplementedError
+        return self.route("POST", path)
 
     def delete(self, path):
-        # TODO(1): DELETE через route.
-        raise NotImplementedError
+        return self.route("DELETE", path)
+
 
     def middleware(self, func):
-        # TODO(1): Сохранить порядок обёрток.
-        raise NotImplementedError
+        self.middlewares.append(func)
+        return func
+
 
     async def dispatch(self, request):
-        # TODO(1): Собрать цепочку, async await либо executor с параметрами пути.
-        raise NotImplementedError
+        async def endpoint(request):
+            handler, kwargs = self.router.resolve(
+                request.method, request.path
+            )
+
+            if inspect.iscoroutinefunction(handler):
+                return await handler(request, **kwargs)
+
+            loop = asyncio.get_running_loop()
+
+            return await loop.run_in_executor(
+                self.executor,
+                partial(handler, request, **kwargs),
+            )
+
+        call_next = endpoint
+
+        for middleware in reversed(self.middlewares):
+            call_next = partial(middleware, call_next=call_next)
+
+        try:
+            return await call_next(request)
+        except HTTPError as exc:
+            return JSONResponse(
+                {"error": exc.message},
+                status=exc.status,
+            )
+        except Exception:
+            logger.exception("Request handler failed")
+            return JSONResponse(
+                {"error": "Internal Server Error"},
+                status=500,
+            )
+
 
     def on_startup(self, callback):
-        # TODO(1): Зарегистрировать async callback() до начала приёма соединений.
-        raise NotImplementedError
+        self.startup_callbacks.append(callback)
+        return callback
+
 
     def on_shutdown(self, callback):
-        # TODO(1): Выполнить async callback() в обратном порядке при завершении.
-        raise NotImplementedError
+        self.shutdown_callbacks.append(callback)
+        return callback
+
 
     def run(self, host="127.0.0.1", port=8080):
-        # TODO(1): Запустить сервис и закрыть ресурсы при остановке.
-        raise NotImplementedError
+        from roboweb.server import serve
 
+        try:
+            asyncio.run(serve(self, host, port))
+        except KeyboardInterrupt:
+            pass
