@@ -32,6 +32,14 @@ class App:
         # TODO(1): Собрать цепочку, async await либо executor с параметрами пути.
         raise NotImplementedError
 
+    def on_startup(self, callback):
+        # TODO(1): Зарегистрировать async callback() до начала приёма соединений.
+        raise NotImplementedError
+
+    def on_shutdown(self, callback):
+        # TODO(1): Выполнить async callback() в обратном порядке при завершении.
+        raise NotImplementedError
+
     def run(self, host="127.0.0.1", port=8080):
         # TODO(1): Запустить сервис и закрыть ресурсы при остановке.
         raise NotImplementedError

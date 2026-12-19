@@ -12,3 +12,6 @@ class CameraHub:
         # TODO(3): Асинхронный генератор multipart MJPEG. Последний кадр для всех клиентов.
         raise NotImplementedError
 
+    async def close(self) -> None:
+        # TODO(3): Завершить кодирование и потоки, не закрывать чужие камеры.
+        raise NotImplementedError
