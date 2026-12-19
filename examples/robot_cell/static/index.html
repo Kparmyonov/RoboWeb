@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoboWeb · SO-101</title><link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script></head>
+<body>
+<header><strong><i>⌁</i> RoboWeb</strong><nav>
+<button data-page="monitor">Пульт</button><button data-page="teach">Обучение</button><button data-page="journal">Журнал</button></nav>
+<b id="mode"></b></header>
+<main>
+<div class="line"><h1>Ячейка SO-101</h1><span id="link"></span><span id="rate"></span></div>
+<div class="line panel controls"><b id="fsm">—</b><span id="guard">Нет данных</span>
+<button id="start" class="green" disabled>▶ Старт</button><button id="pause" disabled>Ⅱ Пауза</button><button id="stop">■ Стоп</button></div>
+<div id="msg" role="status"></div>
+<section id="monitor">
+<div class="grid" id="cams"></div>
+<article><div class="line"><h2>Телеметрия</h2><select aria-label="Величина на графике" id="metric"><option value="deg">Положение, °</option><option value="ma">Ток, мА</option><option value="c">Температура, °C</option></select></div>
+<div class="grid"><div class="scroll"><table><thead><tr><th>Привод</th><th>°</th><th>мА</th><th>°C</th></tr></thead><tbody id="joints"></tbody></table></div>
+<canvas id="plot" width="660" height="266"></canvas></div></article></section>
+<section id="teach" hidden><div class="grid">
+<article><h2>Библиотека поз</h2><form id="capture"><input required maxlength="60" placeholder="Название текущей позы"><button class="green">Запомнить</button></form><div id="poses"></div></article>
+<article><h2>Новый сценарий</h2><p>Добавьте позы кнопкой «+» в порядке выполнения.</p><div id="steps"></div><form id="create"><input required maxlength="60" placeholder="Название сценария"><button>Сохранить</button></form></article></div>
+<article><h2>Сценарии</h2><div id="scenarios"></div></article></section>
+<section id="journal" hidden><article><div class="line"><h2>История циклов</h2><button id="reload">Обновить</button></div>
+<div class="scroll"><table><thead><tr><th>Дата и время</th><th>Хват</th><th>Время, с</th><th>Срабатывания защиты</th></tr></thead><tbody id="episodes"></tbody></table></div></article></section>
+<footer>Программная остановка не заменяет аппаратную аварийную остановку.</footer>
+</main></body></html>
