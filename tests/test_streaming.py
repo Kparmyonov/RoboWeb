@@ -73,3 +73,34 @@ class TestStreaming(unittest.IsolatedAsyncioTestCase):
         finally:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
+
+    async def test_mjpeg_response(self):
+        frame = (
+            b"--frame\r\n"
+            b"Content-Type: image/jpeg\r\n\r\n"
+            b"\xff\xd8\xff\xd9\r\n"
+        )
+
+        async def frames():
+            yield frame
+            yield frame
+
+        response = StreamingResponse(
+            frames(),
+            "multipart/x-mixed-replace; boundary=frame",
+        )
+
+        writer = FakeWriter()
+        await response.send(writer)
+
+        headers, body = bytes(writer.data).split(
+            b"\r\n\r\n", 1
+        )
+
+        self.assertIn(b"HTTP/1.1 200 OK", headers)
+        self.assertIn(
+            b"multipart/x-mixed-replace; boundary=frame",
+            headers,
+        )
+        self.assertNotIn(b"Content-Length", headers)
+        self.assertEqual(body, frame * 2)
